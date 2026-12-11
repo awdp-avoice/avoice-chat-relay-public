@@ -1,0 +1,214 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Avoice chat relay (MVP). Regional REST API + Lambda + Bedrock DeepSeek, all in eu-north-1.
+  Chat content is never stored; DynamoDB holds only usage, cost and rate-limit counters.
+
+Globals:
+  Api:
+    OpenApiVersion: '3.0.1'
+
+Parameters:
+  AllowedOrigins:
+    Type: String
+    Description: Comma-separated browser origins allowed to call the API.
+    Default: https://awdpi.org,https://www.awdpi.org,http://localhost:8794,http://127.0.0.1:8794,http://localhost:8790,http://127.0.0.1:8790,http://localhost:8765,http://127.0.0.1:8765
+  ModelId:
+    Type: String
+    Default: deepseek.v3.2
+  PriceInputPerMTok:
+    Type: String
+    Description: USD per million input tokens for ModelId in this Region.
+    Default: '0.74'
+  PriceOutputPerMTok:
+    Type: String
+    Description: USD per million output tokens for ModelId in this Region.
+    Default: '2.22'
+  ModelMonthlyLimitUsd:
+    Type: String
+    Description: Cost gate for model calls per calendar month (UTC).
+    Default: '6'
+  GenerationEnabled:
+    Type: String
+    Description: Set to false to switch off AI replies and return the static fallback.
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+  ContactText:
+    Type: String
+    Description: Human contact channel shown after the user confirms. Must match the WeChat ID published on awdpi.org (get-help page and chat panel footer).
+    Default: '微信添加 Avoice-WomenAid（添加时请备注所在国家或地区和称呼，昵称也可以；小助手会建一个由你和两位志愿者组成的三人小群）'
+  SaltParameterName:
+    Type: String
+    Default: /avoice/relay/ip-salt
+  SearchKeyParameterName:
+    Type: String
+    Default: /avoice/relay/search-key
+
+Resources:
+  CounterTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  # Monthly search results (public web pages only). Written by SearchRefreshFunction, read by ChatFunction.
+  SearchTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+
+  SearchLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/avoice-chat-relay-search
+      RetentionInDays: 30
+
+  ChatLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/avoice-chat-relay
+      RetentionInDays: 7
+
+  ChatApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: avoice-chat-relay
+      StageName: prod
+      EndpointConfiguration:
+        Type: REGIONAL
+      TracingEnabled: false
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
+          LoggingLevel: 'OFF'
+          DataTraceEnabled: false
+          MetricsEnabled: false
+
+  ChatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: avoice-chat-relay
+      Description: Avoice chat relay. Does not log or store chat content.
+      CodeUri: src/
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 28
+      # Created by infra/deploy-access.yaml. The deploy role can only create function roles with this boundary.
+      PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/avoice-chat-relay-function-boundary
+      LoggingConfig:
+        LogGroup: !Ref ChatLogGroup
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: WARN
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+          COUNTER_TABLE: !Ref CounterTable
+          SEARCH_TABLE: !Ref SearchTable
+          ALLOWED_ORIGINS: !Ref AllowedOrigins
+          PRICE_INPUT_PER_MTOK: !Ref PriceInputPerMTok
+          PRICE_OUTPUT_PER_MTOK: !Ref PriceOutputPerMTok
+          MODEL_MONTHLY_LIMIT_USD: !Ref ModelMonthlyLimitUsd
+          GENERATION_ENABLED: !Ref GenerationEnabled
+          CONTACT_TEXT: !Ref ContactText
+          SALT_PARAMETER: !Ref SaltParameterName
+          MAX_OUTPUT_TOKENS: '1000'
+          PER_IP_PER_MINUTE: '8'
+      Policies:
+        - Statement:
+            - Sid: InvokeOnlyThisModelInThisRegion
+              Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/${ModelId}
+            - Sid: Counters
+              Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt CounterTable.Arn
+            - Sid: ReadSalt
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SaltParameterName}
+            - Sid: ReadSearchCache
+              Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt SearchTable.Arn
+      Events:
+        Chat:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ChatApi
+            Path: /v1/chat
+            Method: post
+        ChatPreflight:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ChatApi
+            Path: /v1/chat
+            Method: options
+
+  # Monthly batch search. Queries come only from src/config/*.json, never from conversations.
+  SearchRefreshFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: avoice-chat-relay-search
+      Description: Monthly search refresh from fixed place and phrase lists. Never sees user messages.
+      CodeUri: src/
+      Handler: search-refresh.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 900
+      PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/avoice-chat-relay-function-boundary
+      LoggingConfig:
+        LogGroup: !Ref SearchLogGroup
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: WARN
+      Environment:
+        Variables:
+          SEARCH_TABLE: !Ref SearchTable
+          KEY_PARAMETER: !Ref SearchKeyParameterName
+      Policies:
+        - Statement:
+            - Sid: ReadSearchKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SearchKeyParameterName}
+            - Sid: WriteSearchCache
+              Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt SearchTable.Arn
+      Events:
+        Monthly:
+          Type: Schedule
+          Properties:
+            Description: Refresh cached search results on the 1st of each month, 03:00 UTC.
+            Schedule: cron(0 3 1 * ? *)
+            Enabled: true
+
+Outputs:
+  ChatEndpoint:
+    Description: POST endpoint for the chat widget.
+    Value: !Sub https://${ChatApi}.execute-api.${AWS::Region}.amazonaws.com/prod/v1/chat
+  CounterTableName:
+    Value: !Ref CounterTable
+  SearchTableName:
+    Value: !Ref SearchTable

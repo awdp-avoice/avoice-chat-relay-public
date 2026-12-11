@@ -1,0 +1,73 @@
+{
+ "_note": "DRAFT for content review. names: words that identify the place in a user's message or in a resource's 涵盖地区. query: the place name used in search queries. lang: language of the search terms. Only larger cities are listed so a city plus a service cannot point to one person; smaller places fall back to the national query.",
+ "au": {"names": ["澳大利亚", "澳洲", "Australia"], "query": "Australia", "lang": "en", "cities": [
+  {"id": "sydney", "query": "Sydney", "names": ["悉尼", "Sydney", "新南威尔士", "新州", "New South Wales", "NSW"]},
+  {"id": "melbourne", "query": "Melbourne", "names": ["墨尔本", "Melbourne", "维多利亚州", "维州", "Victoria"]},
+  {"id": "brisbane", "query": "Brisbane", "names": ["布里斯班", "Brisbane", "昆士兰", "Queensland"]},
+  {"id": "perth", "query": "Perth", "names": ["珀斯", "Perth", "西澳", "Western Australia"]}
+ ]},
+ "be": {"names": ["比利时", "Belgium", "Belgique", "België", "Belgien"], "query": "Belgique", "lang": "fr", "cities": [
+  {"id": "brussels", "query": "Bruxelles", "lang": "fr", "names": ["布鲁塞尔", "Brussels", "Bruxelles", "Brussel"]},
+  {"id": "antwerp", "query": "Antwerpen", "lang": "nl", "names": ["安特卫普", "Antwerp", "Antwerpen", "Anvers", "弗拉芒", "佛兰德", "Flanders", "Vlaanderen"]},
+  {"id": "liege", "query": "Liège", "lang": "fr", "names": ["列日", "Liège", "Liege", "Luik", "瓦隆", "Wallonie", "Wallonia"]},
+  {"id": "ghent", "query": "Gent", "lang": "nl", "names": ["根特", "Ghent", "Gent", "Gand"]}
+ ]},
+ "cz": {"names": ["捷克", "Czech", "Czechia", "Česko"], "query": "Česko", "lang": "cs", "cities": [
+  {"id": "praha", "query": "Praha", "names": ["布拉格", "Prague", "Praha"]},
+  {"id": "brno", "query": "Brno", "names": ["布尔诺", "Brno"]}
+ ]},
+ "de": {"names": ["德国", "Germany", "Deutschland"], "query": "Deutschland", "lang": "de", "cities": [
+  {"id": "berlin", "query": "Berlin", "names": ["柏林", "Berlin"]},
+  {"id": "hamburg", "query": "Hamburg", "names": ["汉堡", "Hamburg"]},
+  {"id": "munich", "query": "München", "names": ["慕尼黑", "Munich", "München", "巴伐利亚", "Bayern", "Bavaria"]},
+  {"id": "frankfurt", "query": "Frankfurt am Main", "names": ["法兰克福", "Frankfurt", "黑森", "Hessen"]}
+ ]},
+ "es": {"names": ["西班牙", "Spain", "España"], "query": "España", "lang": "es", "cities": [
+  {"id": "madrid", "query": "Madrid", "names": ["马德里", "Madrid"]},
+  {"id": "barcelona", "query": "Barcelona", "names": ["巴塞罗那", "Barcelona", "加泰罗尼亚", "Cataluña", "Catalonia"]},
+  {"id": "valencia", "query": "Valencia", "names": ["瓦伦西亚", "巴伦西亚", "Valencia", "València"]}
+ ]},
+ "fr": {"names": ["法国", "France"], "query": "France", "lang": "fr", "cities": [
+  {"id": "paris", "query": "Paris", "names": ["巴黎", "Paris", "法兰西岛", "Île-de-France"]},
+  {"id": "lyon", "query": "Lyon", "names": ["里昂", "Lyon"]},
+  {"id": "marseille", "query": "Marseille", "names": ["马赛", "Marseille"]}
+ ]},
+ "jp": {"names": ["日本", "Japan"], "query": "日本", "lang": "ja", "cities": [
+  {"id": "tokyo", "query": "東京", "names": ["东京", "東京", "Tokyo"]},
+  {"id": "osaka", "query": "大阪", "names": ["大阪", "Osaka"]},
+  {"id": "nagoya", "query": "名古屋", "names": ["名古屋", "Nagoya"]}
+ ]},
+ "lu": {"names": ["卢森堡", "Luxembourg", "Luxemburg"], "query": "Luxembourg", "lang": "fr", "cities": []},
+ "nl": {"names": ["荷兰", "Netherlands", "Nederland", "Holland"], "query": "Nederland", "lang": "nl", "cities": [
+  {"id": "amsterdam", "query": "Amsterdam", "names": ["阿姆斯特丹", "Amsterdam"]},
+  {"id": "rotterdam", "query": "Rotterdam", "names": ["鹿特丹", "Rotterdam"]},
+  {"id": "denhaag", "query": "Den Haag", "names": ["海牙", "The Hague", "Den Haag"]},
+  {"id": "utrecht", "query": "Utrecht", "names": ["乌得勒支", "Utrecht"]}
+ ]},
+ "nz": {"names": ["新西兰", "New Zealand", "Aotearoa"], "query": "New Zealand", "lang": "en", "cities": [
+  {"id": "auckland", "query": "Auckland", "names": ["奥克兰", "Auckland"]},
+  {"id": "wellington", "query": "Wellington", "names": ["惠灵顿", "Wellington"]},
+  {"id": "christchurch", "query": "Christchurch", "names": ["基督城", "Christchurch"]}
+ ]},
+ "pt": {"names": ["葡萄牙", "Portugal"], "query": "Portugal", "lang": "pt", "cities": [
+  {"id": "lisboa", "query": "Lisboa", "names": ["里斯本", "Lisbon", "Lisboa"]},
+  {"id": "porto", "query": "Porto", "names": ["波尔图", "Porto"]}
+ ]},
+ "th": {"names": ["泰国", "Thailand"], "query": "Thailand", "lang": "en", "cities": [
+  {"id": "bangkok", "query": "Bangkok", "names": ["曼谷", "Bangkok"]},
+  {"id": "chiangmai", "query": "Chiang Mai", "names": ["清迈", "Chiang Mai"]}
+ ]},
+ "uk": {"names": ["英国", "United Kingdom", "UK", "Britain", "England", "英格兰", "威尔士", "Wales", "北爱尔兰", "Northern Ireland"], "query": "UK", "lang": "en", "cities": [
+  {"id": "london", "query": "London", "names": ["伦敦", "London"]},
+  {"id": "manchester", "query": "Manchester", "names": ["曼彻斯特", "Manchester"]},
+  {"id": "birmingham", "query": "Birmingham", "names": ["伯明翰", "Birmingham"]},
+  {"id": "edinburgh", "query": "Edinburgh", "names": ["爱丁堡", "Edinburgh", "苏格兰", "Scotland"]}
+ ]},
+ "us": {"names": ["美国", "United States", "USA", "America"], "query": "USA", "lang": "en", "cities": [
+  {"id": "newyork", "query": "New York City", "names": ["纽约", "New York", "NYC", "法拉盛", "Flushing", "皇后区", "Queens", "布鲁克林", "Brooklyn", "曼哈顿", "Manhattan"], "region": ["纽约州", "New York State", ", NY", "新泽西", "New Jersey"]},
+  {"id": "losangeles", "query": "Los Angeles", "names": ["洛杉矶", "Los Angeles", "南加州"], "region": ["加州", "加利福尼亚", "加利福利亚", "California"]},
+  {"id": "sanfrancisco", "query": "San Francisco", "names": ["旧金山", "三藩市", "San Francisco", "湾区", "Bay Area"], "region": ["加州", "加利福尼亚", "加利福利亚", "California"]},
+  {"id": "boston", "query": "Boston", "names": ["波士顿", "Boston"], "region": ["马萨诸塞", "麻省", "Massachusetts"]},
+  {"id": "seattle", "query": "Seattle", "names": ["西雅图", "Seattle", "华盛顿州"], "region": ["Washington State", ", WA"]}
+ ]}
+}

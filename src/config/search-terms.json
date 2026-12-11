@@ -1,0 +1,15 @@
+{
+ "_note": "DRAFT for content review. Fixed search phrases per service and language. A monthly job sends '<phrase> <place>' for every place in places.json; nothing from user conversations is ever sent. The chinese service always uses English.",
+ "services": ["shelter", "hotline", "legal", "counselling", "chinese"],
+ "terms": {
+  "en": {"shelter": "domestic violence shelter for women", "hotline": "domestic violence helpline", "legal": "free legal aid domestic violence", "counselling": "counselling for women domestic violence survivors"},
+  "fr": {"shelter": "hébergement d'urgence femmes victimes de violences conjugales", "hotline": "ligne d'écoute violences conjugales", "legal": "aide juridique gratuite violences conjugales", "counselling": "soutien psychologique femmes victimes de violences conjugales"},
+  "nl": {"shelter": "vrouwenopvang huiselijk geweld", "hotline": "hulplijn huiselijk geweld", "legal": "gratis juridisch advies huiselijk geweld", "counselling": "psychologische hulp slachtoffers huiselijk geweld"},
+  "de": {"shelter": "Frauenhaus häusliche Gewalt", "hotline": "Hilfetelefon Gewalt gegen Frauen", "legal": "kostenlose Rechtsberatung häusliche Gewalt", "counselling": "Beratungsstelle häusliche Gewalt Frauen"},
+  "es": {"shelter": "casa de acogida mujeres víctimas de violencia de género", "hotline": "teléfono de ayuda violencia de género", "legal": "asistencia jurídica gratuita violencia de género", "counselling": "atención psicológica mujeres víctimas de violencia de género"},
+  "pt": {"shelter": "casa de abrigo vítimas de violência doméstica", "hotline": "linha de apoio violência doméstica", "legal": "apoio jurídico gratuito violência doméstica", "counselling": "apoio psicológico vítimas de violência doméstica"},
+  "cs": {"shelter": "azylový dům pro oběti domácího násilí", "hotline": "linka pomoci domácí násilí", "legal": "bezplatná právní pomoc domácí násilí", "counselling": "psychologická pomoc obětem domácího násilí"},
+  "ja": {"shelter": "DV シェルター 女性", "hotline": "DV 相談 窓口", "legal": "DV 法律相談 無料", "counselling": "DV 被害者 カウンセリング"}
+ },
+ "chinese": "Chinese speaking domestic violence support"
+}
