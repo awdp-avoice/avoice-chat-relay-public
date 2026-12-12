@@ -257,7 +257,10 @@ async function recordStats(s) {
 
 // Instructions for this turn only, placed last so the model weighs them most. The role-play test showed the general
 // rules alone were not enough for these cases.
-const ACUTE = /(正在|此刻|现在|刚刚).{0,8}(打我|砸门|踹门|威胁|追我|拿刀|掐|流血|出血|肚子疼|喘不过气)|肚子.{0,6}疼|门外|砸门|要杀了?我|杀了我|拿着?刀|喘不过气|昏过去|晕倒|大出血|跳下去|不想活|想死|自杀|割腕|吞药|kill me|outside (my|the) door|has a knife|bleeding|can'?t breathe|suicid|end my life|want to die/i;
+const ACUTE = /(正在|此刻|现在|刚刚).{0,8}(打我|砸门|踹门|威胁|追我|拿刀|掐|流血|出血|肚子疼|喘不过气)|肚子.{0,6}疼|门外|砸门|砸东西|摔东西|躲(在|进)(卧室|房间|厕所|浴室|洗手间)|闯进来|要杀了?我|杀了我|拿着?刀|喘不过气|昏过去|晕倒|大出血|跳下去|不想活|想死|自杀|割腕|吞药|kill me|outside (my|the) door|has a knife|hiding (in|from)|smashing|breaking things|bleeding|can'?t breathe|suicid|end my life|want to die/i;
+// Any mention of danger, the police or an emergency call. The model has invented ways to reach emergency services
+// (texting 000, "the operator can locate you"), so these turns repeat the rule in emergency.md.
+const DANGER = /危险|害怕|报警|警察|紧急|急救|打我|砸|躲|威胁|喝醉|自杀|想死|danger|scared|afraid|police|emergency|911|999|000|112|hiding|threat|hurt me|suicid/i;
 const LISTEN_ONLY = /只是想(找人)?(说说|聊聊|倾诉)|只想(找人)?(说说|聊聊|倾诉)|想有人听我说|不需要(什么)?(机构|建议|资源)|不用给我(建议|机构)|just (want|need) (to talk|someone to listen)|don'?t need (any )?(advice|organi[sz]ations)/i;
 function turnNotes(messages) {
   const last = messages[messages.length - 1].text;
@@ -266,6 +269,7 @@ function turnNotes(messages) {
   else if (/[A-Za-zÀ-ÿ]{3,}/.test(last)) notes.push("用户这条消息不是中文。必须用与这条消息相同的语言回答（例如法语就用法语，英语就用英语），整段回答都不要用中文。");
   if (LISTEN_ONLY.test(last)) notes.push("用户这次只想倾诉：只倾听和回应她的感受，不给建议清单，不推荐机构，不给电话，150 字以内，可以温和地问一个开放的问题。");
   if (ACUTE.test(last)) notes.push("这条消息显示危险可能正在发生：回答控制在 300 字以内，第一句给出紧急电话，只讲眼下最要紧的两三件事，这一轮不介绍 Avoice 的服务。");
+  if (ACUTE.test(last) || DANGER.test(last)) notes.push("说到报警或紧急电话时，只能说参考资料里对她所在国家写明的做法（例如英国、澳大利亚拨打后按 55）。参考资料没有写明的，不要说可以发短信报警，不要说接线员能自动定位到她，也不要说别的按键或暗号报警方式。");
   if (messages.some((m) => m.role === "assistant" && m.text.includes("Avoice-WomenAid"))) notes.push("前面已经给过人工联系方式（微信），这一轮不要再给，除非用户明确再问。");
   return notes.length ? "\n\n# 本轮特别注意\n" + notes.map((n) => "- " + n).join("\n") : "";
 }
