@@ -7,9 +7,13 @@ Reads 00_Chatbot知识库/各国求助渠道表/<CODE>_*.xlsx and writes src/kno
 It never reads 03_各国资料 (internal material).
 
 Privacy filters applied automatically:
-- shelter entries: every line that looks like a street address is removed;
-- all entries: lines naming a person in charge (负责人 / 联系人) are removed.
-Everything else that needs a human decision is listed in the review report.
+- shelter entries: every address fragment is removed;
+- other entries: a line that shares a postcode with a shelter address of the same table loses its address
+  fragments too (a shelter's address must not come back through a centre or office listed at the same place);
+- all entries: lines naming a person in charge (负责人 / 联系人 / 员工邮件 / "与 Name 联系") are removed;
+- cells in columns without a header are imported as notes only when they read as a sentence: short cells there are
+  compilers' names and marks (the UK table's columns K and L), never data.
+Everything else that needs a human decision (e.g. emails that may belong to a person) is listed in the review report.
 """
 
 import glob
@@ -56,7 +60,11 @@ ADDRESS_LINE = re.compile(
     r"〒|丁目|番地|Postfach|P\.?\s?O\.?\s?Box|\b\d{4,5}\s+[A-ZÀ-Ý][a-zà-ÿ]+|[a-zà-ÿ]+(platz|plein|gasse|weg|laan|straat)\s*\d",
     re.I,
 )
-PERSON_LINE = re.compile(r"(负责人|联系人|联络人)[^：:\n]{0,4}\d?[:：]|contact person|工作人员[^，。,\n]{0,8}[A-Z][a-zà-ÿ]+ [A-Z][a-zà-ÿ]+", re.I)
+PERSON_LINE = re.compile(
+    r"(负责人|联系人|联络人)[^：:\n]{0,4}\d?[:：]|contact person|工作人员[^，。,\n]{0,8}[A-Z][a-zà-ÿ]+ [A-Z][a-zà-ÿ]+|"
+    r"员工(邮件|邮箱|电话)|与\s*[A-Z][a-zà-ÿ]+\s+[A-Z][a-zà-ÿ]+\s*联系",
+    re.I,
+)
 # A contact line right after a named person (only if it really holds an email or number).
 PERSON_CONTACT_FOLLOW = re.compile(r"^\s*(\d[.)、]?\s*)?(电话|手机|邮件|邮箱|E-?mail|Tel|Phone|Mobile|Mail)[^\n]*(@|\d{3})", re.I)
 
@@ -72,11 +80,13 @@ ADDRESS_PARTS = [
     re.compile(r"〒\s?\d{3}-?\d{4}|[^\s，、。]*\d+丁目[^\s，、。]*|[^\s，、。]*番地[^\s，、。]*"),
 ]
 class _CompilerMeta:
-    """Short cells holding compiler names/tags (e.g. 骆虹佳&许昀乔 / Iris: E) in unlabeled columns."""
+    """Cells in unlabeled columns that are not notes: compilers' names and marks (骆虹佳&许昀乔, Sean, Iris: E, 4*1.5).
+
+    Only a cell that reads as a sentence (8+ Chinese characters, or 30+ characters) is a note."""
 
     @staticmethod
     def match(x):
-        return len(x) <= 40 and re.search(r"[\u4e00-\u9fff]{2,4}", x) and not re.search(r"[\u4e00-\u9fff]{5,}", x)
+        return not (len(re.findall(r"[\u4e00-\u9fff]", x)) >= 8 or len(x) >= 30)
 
 
 NAME_ONLY = _CompilerMeta()
@@ -86,6 +96,7 @@ GENERIC_TLDS = {"co", "io", "tv", "me", "ly", "cc", "fm", "ai"}
 ROLE_WORDS = re.compile(r"info|contact|office|admin|hello|help|support|secret|accueil|mail|team|press|servi|hulp|kontakt|ayuda|apoio|geral|centr|refuge|violen|femme|frauen|women|vrouw|mujer|mulher|sos|line|aid|legal|jurid|direct|coord|bureau|sede|asso|project|proyect|referr|intake|casa|house|haus|huis|home|safe|amcv|cig|onlus|schutz", re.I)
 UNCERTAIN = re.compile(r"应该|目测|不知|不确定|待确认|暂无信息|好像|估计")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+FREEMAIL = re.compile(r"@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|qq|163|126|sina|foxmail|web|gmx|t-online|sapo|sfr|orange|free|wanadoo|libero|seznam)\.", re.I)
 
 
 def clean(text):
@@ -141,6 +152,33 @@ def strip_addresses(text):
     return "\n".join(out), removed
 
 
+POSTCODE = re.compile(r"\b\d{4,5}\b|\b[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}\b")
+
+
+def shelter_postcodes(rows, header):
+    """Postcodes in the address fragments of a table's shelter entries."""
+    codes = set()
+    for r in rows:
+        raw = {FIELDS[h]: clean(r[i]) for i, h in enumerate(header) if h in FIELDS and i < len(r)}
+        if entry_type(raw.get("category", ""), raw.get("id", "")) != "shelter":
+            continue
+        for field in ("contact", "conditions", "note", "services"):
+            for frag in strip_addresses(raw.get(field, ""))[1]:
+                codes.update(POSTCODE.findall(frag))
+    return codes
+
+
+def strip_shelter_places(text, codes):
+    """In a non-shelter entry, remove address fragments from lines that carry a shelter's postcode."""
+    removed, out = [], []
+    for ln in text.split("\n"):
+        if codes and any(re.search(r"\b" + re.escape(c) + r"\b", ln) for c in codes):
+            ln, rem = strip_addresses(ln)
+            removed += rem
+        out.append(ln)
+    return "\n".join(x for x in out if x), removed
+
+
 def load_decisions():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_decisions.json")
     with open(path, encoding="utf-8") as f:
@@ -172,6 +210,7 @@ def main():
         if len(header) > 1 and header[1] == "":
             header[1] = "类别"  # DE and FR leave this header blank
         issues, entries = [], []
+        shelter_codes = shelter_postcodes(rows[1:], header)
 
         for r in rows[1:]:
             raw = {FIELDS[h]: clean(r[i]) for i, h in enumerate(header) if h in FIELDS and i < len(r)}
@@ -202,6 +241,10 @@ def main():
                     e[field], removed = strip_addresses(e[field])
                     for d in removed:
                         issues.append(f"- 已删除（庇护所地址）{label}：{d[:80]}")
+                elif field != "services":
+                    e[field], removed = strip_shelter_places(e[field], shelter_codes)
+                    for d in removed:
+                        issues.append(f"- 已删除（与庇护所同一邮编的地址）{label}：{d[:80]}")
                 if field != "services":
                     e[field], dropped = drop_lines(e[field], PERSON_LINE, PERSON_CONTACT_FOLLOW)
                     for d in dropped:
@@ -229,7 +272,9 @@ def main():
                                 open_items.append(label)
             for m in EMAIL.findall(e["contact"] + "\n" + e["note"]):
                 local = m.split("@")[0]
-                if not ROLE_WORDS.search(local) and re.search(r"[a-z]{2,}[._][a-z]{2,}", local, re.I):
+                # first.last, or any address at a free mail provider: an organisation may use one, a person often does.
+                looks_personal = re.search(r"[a-z]{2,}[._][a-z]{2,}", local, re.I) or FREEMAIL.search(m)
+                if not ROLE_WORDS.search(local) and looks_personal:
                     if m.lower() in role_mailboxes:
                         stats["role_mailboxes"] += 1
                     else:
